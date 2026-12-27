@@ -17,7 +17,7 @@ function pii(p){const t=[p.code,p.bioh,p.memo,...(p.visits||[]).flatMap(v=>[v.no
   if(/(นางสาว|นาง|นาย(?!แพทย์)|น\.\s?ส\.|ด\.\s?[ชญ]\.|เด็กชาย|เด็กหญิง)\s*[ก-ฮเแโใไ][ก-๙]+/.test(t))return 'ชื่อบุคคล';return ''}
 const blank=()=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:loaded?nextCode():'',prior:[{m:''}],cycles:[],visits:[],safety:{},labs:{},docs:{},dx:{},base:{date:today()},comorb:{}});
 /* ข้อมูลเก็บเข้ารหัสในเครื่อง (vault.js) ซิงก์ผ่าน sync.js */
-let queue=Promise.resolve();const lock=fn=>{const q=queue.then(fn,fn);queue=q.catch(()=>{});return q};
+let queue=Promise.resolve(),waiting=0;const lock=fn=>{waiting++;const run=()=>{waiting--;return fn()},q=queue.then(run,run);queue=q.catch(()=>{});return q};
 const why=e=>e?.own?e.message:e?.name==='QuotaExceededError'?'พื้นที่ในเครื่องเต็ม':'เปิดที่เก็บข้อมูลในเครื่องไม่ได้';
 /* รายที่แก้แล้วแต่ยังไม่ได้ส่งขึ้น Drive รวมรายที่ลบ */
 const unsent=new Set();
@@ -27,10 +27,10 @@ const upd=p=>lock(async()=>{p=MG.stamp(clone(p));const bad=pii(p);
   try{const rec=await VT.read('rec',p.id);if(rec&&(rec.p.deleted||rec.p.at!==p.at))throw VT.own('รายนี้ถูกแก้จากหน้าต่างหรือเครื่องอื่นแล้ว เปิดรายนี้ใหม่ก่อนแก้');
     if(noOf(p.code)>meta.topNo){meta.topNo=noOf(p.code);await saveMeta()}
     p.at=new Date().toISOString();await VT.save('rec',p.id,{...(rec||{base:null,rev:null,hist:[]}),p,dirty:true});unsent.add(p.id)}catch(e){toast('บันทึกไม่สำเร็จ: '+why(e));return false}
-  const i=list.findIndex(x=>x.id===p.id);i<0?list.push(p):list[i]=p;return true});
+  const i=list.findIndex(x=>x.id===p.id);i<0?list.push(p):list[i]=p;autoSync();return true});
 const rm=id=>lock(async()=>{const rec=await VT.read('rec',id),p=rec.p,ph=(p.photos||[]).map(x=>x._id);
   if(rec.rev||rec.md5)await VT.save('rec',id,{...rec,dirty:true,p:{id,code:p.code,deleted:today(),at:new Date().toISOString(),photoIds:ph}}),unsent.add(id);else await VT.del('rec',id),unsent.delete(id);
-  for(const x of ph)await VT.del('img',x);list=list.filter(x=>x.id!==id)});
+  for(const x of ph)await VT.del('img',x);list=list.filter(x=>x.id!==id);autoSync()});
 async function load(){list=[];unsent.clear();let bad=0;for(const id of await VT.keys('rec')){try{const r=await VT.read('rec',id);if(r.dirty)unsent.add(id);if(!r.p.deleted)list.push(r.p)}catch{bad++}}list.sort((a,b)=>a.code<b.code?-1:1);loaded=true;
   const c=list.map(p=>p.code),d=[...new Set(c.filter((x,i)=>c.indexOf(x)!==i))];say(bad?'มี '+bad+' รายที่ถอดรหัสไม่ได้':d.length?'รหัสซ้ำกัน: '+d.join(', ')+' ตรวจกับทะเบียนก่อนใช้':'')}
 const allTasks=()=>list.flatMap(p=>AD.tasks(p,today(),lead)).sort((a,b)=>a.date<b.date?-1:1);

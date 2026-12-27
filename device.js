@@ -24,14 +24,14 @@ async function enter() {
   view = 'home'; const x = location.hash.slice(1);
   if (h) { ({ sel, pid } = h); alone = h.alone; aloneAge = h.aloneAge; cur = h.cur; view = h.view; if (view === 'patient' && !list.some(p => p.id === pid) || view === 'new' && !cur) view = 'home'; }
   else if (['new', 'easi', 'criteria', 'data'].includes(x)) { view = x; if (x === 'new') cur = blank(); }
-  gate.hidden = true; gate.innerHTML = ''; draw(); navigator.storage?.persist?.().catch(() => { }); remind();
+  gate.hidden = true; gate.innerHTML = ''; draw(); navigator.storage?.persist?.().catch(() => { }); remind(); autoSync();
 }
 const old = (d, n) => !d || AD.days(d.slice(0, 10), today()) >= n;
 function remind() { if (!list.some(p => !p.demo) || !$('#note').hidden) return; if (old(meta.lastBackup, 14)) say(meta.lastBackup ? 'สำรองข้อมูลครั้งล่าสุด ' + T(meta.lastBackup.slice(0, 10)) + ' ควรสำรองใหม่ในเมนู ซิงก์และสำรอง' : 'ยังไม่เคยสำรองข้อมูล เปิดเมนู ซิงก์และสำรอง'); }
 /* เก็บแบบฟอร์มที่กรอกค้างไว้แบบเข้ารหัส แล้วล้างข้อมูลออกจากหน้าจอและหน่วยความจำ */
 const keep = () => VT.save('kv', 'draft', { view, cur: view === 'new' ? cur : null, sel, pid, alone, aloneAge });
 async function lockApp() {
-  if (!VT.unlocked || busy) return; try { await queue; await keep(); } catch { } VT.lock(); PH.clear(); list = []; cur = null; meta = { topNo: 0, letter: '' }; loaded = false; say('');
+  if (!VT.unlocked) return; if (busy) { wantLock = quietOn; return; } try { await queue; await keep(); } catch { } VT.lock(); PH.clear(); list = []; cur = null; meta = { topNo: 0, letter: '' }; loaded = false; say('');
   document.querySelectorAll('dialog').forEach(d => { d.close(); d.innerHTML = ''; d.oninput = d.onchange = null; }); $('#main').innerHTML = ''; gateLock();
 }
 $('#lockb').onclick = lockApp; ['pointerdown', 'keydown', 'input'].forEach(e => addEventListener(e, () => { if (Date.now() - seen < IDLE) seen = Date.now(); }, { capture: true, passive: true }));
@@ -58,15 +58,32 @@ function ask(l, r, cf) {
 }
 $('#sdlg').addEventListener('cancel', e => e.preventDefault());
 async function runSync() {
-  if (!GD.ready()) return toast('ยังไม่ได้ตั้งค่า Google ดูขั้นตอนในไฟล์ INSTALL.md'); if (view === 'new') return toast('บันทึกหรือยกเลิกแบบฟอร์มก่อนซิงก์'); if (busy) return;
-  if (!navigator.onLine) return toast('ยังไม่ได้ต่ออินเทอร์เน็ต'); if (!GD.token()) { await keep(); return GD.signIn('sync'); }
+  if (!GD.ready()) return toast('ยังไม่ได้ตั้งค่า Google ดูขั้นตอนในไฟล์ INSTALL.md'); if (view === 'new') return toast('บันทึกหรือยกเลิกแบบฟอร์มก่อนซิงก์'); if (busy) return toast('กำลังซิงก์อยู่ รอสักครู่');
+  if (!navigator.onLine) return toast('ยังไม่ได้ต่ออินเทอร์เน็ต'); if (!GD.token()) { await keep(); return GD.signIn('sync', meta.linked); }
   busy = true; const S = $('#sdlg'); S.innerHTML = '<h2>กำลังซิงก์</h2><p id="sp" role="status" style="margin-top:10px"></p><p class="sm mut">อย่าปิดแอปจนกว่าจะเสร็จ</p>'; S.showModal();
   try {
     const s = await lock(() => GD.sync(meta, t => { $('#sp').textContent = t; }, ask)); meta.lastSync = new Date().toISOString(); await saveMeta(); await load(); draw();
     const w = [s.skip && `ข้าม ${s.skip} รายที่ข้อมูลไม่ตรงกัน`, s.wait && `รูป ${s.wait} รูปยังไม่ได้ส่งจากอีกเครื่อง`, s.bad && `ไฟล์ ${s.bad} รายการถอดรหัสไม่ได้`].filter(Boolean); if (w.length) say('ซิงก์แล้ว แต่ยังมีเรื่องค้าง: ' + w.join(', ')); else remind();
     toast(`ซิงก์แล้ว ส่ง ${s.up} ราย ${s.pu} รูป รับ ${s.down} ราย ${s.pd} รูป`);
-  } catch (e) { await load(); draw(); if (e.auth) { await keep(); GD.signIn('sync'); } else say('ซิงก์ไม่สำเร็จ: ' + (e?.own ? e.message : 'เกิดข้อผิดพลาด ' + (e?.message || ''))); } finally { busy = false; seen = Date.now(); S.close(); }
+  } catch (e) { await load(); draw(); if (e.acct) GD.forget(); if (e.auth) { await keep(); GD.signIn('sync', meta.linked); } else say('ซิงก์ไม่สำเร็จ: ' + (e?.own ? e.message : 'เกิดข้อผิดพลาด ' + (e?.message || ''))); } finally { busy = false; seen = lastPull = Date.now(); S.close(); }
 }
+/* ซิงก์ให้เองเฉพาะช่วงที่สิทธิ์ Google ยังใช้ได้ ไม่พาออกจากหน้าแอป ไม่เลือกแทนเมื่อข้อมูลชนกัน และหยุดทันทีที่ผู้ใช้จะบันทึกหรือล็อก */
+const AUTO = 3000; let autoT = 0, lastPull = 0, quietOn = false, wantLock = false;
+const free = () => !busy && ['home', 'patient'].includes(view) && !document.querySelector('dialog[open]') && !$('#q')?.value && !document.activeElement?.matches('input:not([type=checkbox]),textarea,select');
+function autoSync() { clearTimeout(autoT); if (GD.ready() && meta.linked) autoT = setTimeout(quietSync, AUTO); }
+async function quietSync() {
+  if (!VT.unlocked || !meta.linked || !navigator.onLine || !GD.token()) return; if (!free()) return autoSync();
+  busy = quietOn = true; let s = null, again = false;
+  try {
+    s = await lock(async () => { const r = await GD.sync(meta, () => { if (waiting || wantLock) throw Object.assign(Error('stop'), { stop: true }); }, async () => null); meta.lastSync = new Date().toISOString(); await saveMeta(); await load(); return r; }); lastPull = Date.now();
+  } catch (e) { again = e.stop; if (e.acct) GD.forget(); if (!wantLock) await lock(load).catch(() => { }); if (!e.stop && !e.auth && navigator.onLine) say(e.acct ? 'ซิงก์ไม่สำเร็จ: ' + e.message : 'ซิงก์ให้เองไม่สำเร็จ กดปุ่มซิงก์อีกครั้ง'); }
+  busy = quietOn = false; if (wantLock) { wantLock = false; return lockApp(); } if (again) return autoSync(); if (!s) return;
+  if (s.skip) say(`มี ${s.skip} รายที่แก้ไม่ตรงกันสองเครื่อง กดปุ่มซิงก์เพื่อเลือกค่าที่ถูกต้อง`); else remind();
+  if (s.up + s.down + s.pu + s.pd) { toast(`ซิงก์ให้แล้ว ส่ง ${s.up} ราย รับ ${s.down} ราย`); repaint(); }
+}
+function repaint() { if (!VT.unlocked) return; if (free()) draw(); else if (['home', 'patient'].includes(view)) setTimeout(repaint, AUTO); }
+const pull = () => { if (!document.hidden && VT.unlocked && Date.now() - lastPull > 20 * AUTO) autoSync(); };
+addEventListener('focus', pull); addEventListener('online', autoSync); document.addEventListener('visibilitychange', pull);
 
 /* ---------- หน้าซิงก์และสำรอง ---------- */
 const dataView = () => `<h2 style="margin-bottom:14px">ซิงก์และสำรองข้อมูล</h2>
@@ -87,7 +104,7 @@ const DA = {
     for (const r of R.slice(1)) { if (!r[0]) continue; let p; try { p = JSON.parse(r[10]); if (p.id !== r[0] || !p.code) throw 0; } catch { bad++; continue; } if (await VT.get('rec', p.id) || list.some(x => x.code === p.code)) { dup++; continue; } if (await upd({ ...blank(), ...p })) n++; else bad++; }
     draw(); toast(`นำเข้า ${n} ราย${dup ? ' มีอยู่แล้ว ' + dup : ''}${bad ? ' นำเข้าไม่ได้ ' + bad : ''}`);
   },
-  async pass(b) { b.disabled = true; try { await VT.change($('#o1').value, pair()); draw(); toast('เปลี่ยนรหัสผ่านแล้ว ซิงก์ทุกเครื่องและสร้างไฟล์สำรองใหม่'); } catch (e) { toast(why(e)); } b.disabled = false; },
+  async pass(b) { b.disabled = true; try { const o = $('#o1').value, n = pair(); await lock(() => VT.change(o, n)); autoSync(); draw(); toast('เปลี่ยนรหัสผ่านแล้ว ซิงก์ทุกเครื่องและสร้างไฟล์สำรองใหม่'); } catch (e) { toast(why(e)); } b.disabled = false; },
   async relink(b) { if (!twice(b, 'กดอีกครั้งเพื่อส่งใหม่ทั้งหมด')) return; await lock(() => GD.relink()); meta.linked = false; await saveMeta(); runSync(); },
   async wipe(b) { if (!twice(b, 'กดอีกครั้งเพื่อล้างถาวร')) return; try { await lock(() => VT.wipe()); sessionStorage.clear(); location.replace(location.pathname); } catch (e) { toast(why(e)); } }
 };

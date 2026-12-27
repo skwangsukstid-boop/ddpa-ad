@@ -3,15 +3,19 @@ const GD = (() => {
   const API = 'https://www.googleapis.com/', SCOPE = 'https://www.googleapis.com/auth/drive.appdata', own = VT.own, HIST = 300;
   const here = () => location.origin + location.pathname.replace(/index\.html$/, '');
   const token = () => { try { const t = JSON.parse(sessionStorage.getItem('gd')); return t && t.exp > Date.now() ? t.t : null; } catch { return null; } };
-  function signIn(intent) {
+  /* known: เครื่องที่เคยซิงก์แล้วไม่ถามบัญชีซ้ำ เว้นแต่ครั้งก่อนเข้าผิดบัญชี */
+  const forget = () => { sessionStorage.removeItem('gd'); sessionStorage.setItem('gd-pick', '1'); };
+  function signIn(intent, known) {
+    const pick = !known || sessionStorage.getItem('gd-pick'); sessionStorage.removeItem('gd-pick');
     const st = MG.nid() + MG.nid(); sessionStorage.setItem('gd-st', JSON.stringify({ st, intent }));
-    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: here(), response_type: 'token', scope: SCOPE, state: st, prompt: 'select_account' }));
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: here(), response_type: 'token', scope: SCOPE, state: st, ...(pick && { prompt: 'select_account' }) }));
   }
   /* เรียกก่อนอย่างอื่นตอนเปิดหน้า ลบโทเคนออกจากแถบที่อยู่ทันที */
   function back() {
     const h = new URLSearchParams(location.hash.slice(1)); if (!h.has('state')) return null;
     history.replaceState(null, '', here()); let s = null; try { s = JSON.parse(sessionStorage.getItem('gd-st')); } catch { } sessionStorage.removeItem('gd-st');
     if (!s || s.st !== h.get('state')) return { err: 'การเข้าสู่ระบบ Google ไม่สมบูรณ์ ลองใหม่' };
+    if (h.has('error')) forget();
     if (h.has('error')) return { err: h.get('error') === 'access_denied' ? 'ยังไม่ได้อนุญาตให้ใช้ Google Drive' : 'เข้าสู่ระบบ Google ไม่สำเร็จ' };
     if (h.has('scope') && !h.get('scope').split(' ').includes(SCOPE)) return { err: 'ยังไม่ได้ติ๊กอนุญาตให้แอปเก็บข้อมูลใน Google Drive' };
     sessionStorage.setItem('gd', JSON.stringify({ t: h.get('access_token'), exp: Date.now() + (+h.get('expires_in') - 60) * 1000 })); return { intent: s.intent };
@@ -48,8 +52,8 @@ const GD = (() => {
   }
   async function vaultSync(files, meta) {
     const f = files.get('vault.json'), v = VT.vault;
-    if (!f) { if (meta.linked) throw Object.assign(own('ไม่พบคลังข้อมูลเดิมในบัญชี Google นี้ ตรวจว่าเลือกบัญชีเดิมหรือไม่'), { gone: true }); await up('vault.json', js(v)); return; }
-    const r = un(await down(f.id)); if (r.id !== v.id) throw own('บัญชี Google นี้มีคลังข้อมูลอีกชุดอยู่แล้ว ถ้าต้องการใช้ชุดนั้น ให้ล้างข้อมูลในเครื่องนี้ แล้วเลือกเชื่อมกับข้อมูลใน Drive');
+    if (!f) { if (meta.linked) throw Object.assign(own('ไม่พบคลังข้อมูลเดิมในบัญชี Google นี้ กดซิงก์อีกครั้งเพื่อเลือกบัญชีเดิม'), { acct: true }); await up('vault.json', js(v)); return; }
+    const r = un(await down(f.id)); if (r.id !== v.id) throw Object.assign(own('บัญชี Google นี้มีคลังข้อมูลอีกชุดอยู่แล้ว กดซิงก์อีกครั้งเพื่อเลือกบัญชีอื่น หรือถ้าต้องการใช้ชุดนั้น ให้ล้างข้อมูลในเครื่องนี้ แล้วเลือกเชื่อมกับข้อมูลใน Drive'), { acct: true });
     const devs = Math.max(r.devs || 1, v.devs || 1), w = { ...(r.at > v.at ? r : v), devs };
     if (JSON.stringify(w) !== JSON.stringify(v)) await VT.setVault(w); if (w.at !== r.at || devs !== r.devs) await up('vault.json', js(w), f.id);
   }
@@ -97,5 +101,5 @@ const GD = (() => {
   }
   /* ใช้เมื่อข้อมูลบน Drive ถูกลบไป แล้วต้องการส่งจากเครื่องนี้ขึ้นใหม่ทั้งหมด */
   async function relink() { for (const id of await VT.keys('rec')) { const r = await VT.read('rec', id); delete r.md5; delete r.fid; r.dirty = true; await VT.save('rec', id, r); } }
-  return { ready: () => /\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID), token, signIn, back, join, sync, relink };
+  return { ready: () => /\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID), token, signIn, forget, back, join, sync, relink };
 })();
