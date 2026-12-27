@@ -19,17 +19,19 @@ const blank=()=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slic
 /* ข้อมูลเก็บเข้ารหัสในเครื่อง (vault.js) ซิงก์ผ่าน sync.js */
 let queue=Promise.resolve();const lock=fn=>{const q=queue.then(fn,fn);queue=q.catch(()=>{});return q};
 const why=e=>e?.own?e.message:e?.name==='QuotaExceededError'?'พื้นที่ในเครื่องเต็ม':'เปิดที่เก็บข้อมูลในเครื่องไม่ได้';
+/* รายที่แก้แล้วแต่ยังไม่ได้ส่งขึ้น Drive รวมรายที่ลบ */
+const unsent=new Set();
 const saveMeta=()=>VT.save('kv','meta',meta);
 const upd=p=>lock(async()=>{p=MG.stamp(clone(p));const bad=pii(p);
   if(bad){toast('ยังไม่ได้บันทึก: ข้อความมีสิ่งที่คล้าย'+bad+' ลบออกก่อน');return false}
   try{const rec=await VT.read('rec',p.id);if(rec&&(rec.p.deleted||rec.p.at!==p.at))throw VT.own('รายนี้ถูกแก้จากหน้าต่างหรือเครื่องอื่นแล้ว เปิดรายนี้ใหม่ก่อนแก้');
     if(noOf(p.code)>meta.topNo){meta.topNo=noOf(p.code);await saveMeta()}
-    p.at=new Date().toISOString();await VT.save('rec',p.id,{...(rec||{base:null,rev:null,hist:[]}),p,dirty:true})}catch(e){toast('บันทึกไม่สำเร็จ: '+why(e));return false}
+    p.at=new Date().toISOString();await VT.save('rec',p.id,{...(rec||{base:null,rev:null,hist:[]}),p,dirty:true});unsent.add(p.id)}catch(e){toast('บันทึกไม่สำเร็จ: '+why(e));return false}
   const i=list.findIndex(x=>x.id===p.id);i<0?list.push(p):list[i]=p;return true});
 const rm=id=>lock(async()=>{const rec=await VT.read('rec',id),p=rec.p,ph=(p.photos||[]).map(x=>x._id);
-  if(rec.rev||rec.md5)await VT.save('rec',id,{...rec,dirty:true,p:{id,code:p.code,deleted:today(),at:new Date().toISOString(),photoIds:ph}});else await VT.del('rec',id);
+  if(rec.rev||rec.md5)await VT.save('rec',id,{...rec,dirty:true,p:{id,code:p.code,deleted:today(),at:new Date().toISOString(),photoIds:ph}}),unsent.add(id);else await VT.del('rec',id),unsent.delete(id);
   for(const x of ph)await VT.del('img',x);list=list.filter(x=>x.id!==id)});
-async function load(){list=[];let bad=0;for(const id of await VT.keys('rec')){try{const r=await VT.read('rec',id);if(!r.p.deleted)list.push(r.p)}catch{bad++}}list.sort((a,b)=>a.code<b.code?-1:1);loaded=true;
+async function load(){list=[];unsent.clear();let bad=0;for(const id of await VT.keys('rec')){try{const r=await VT.read('rec',id);if(r.dirty)unsent.add(id);if(!r.p.deleted)list.push(r.p)}catch{bad++}}list.sort((a,b)=>a.code<b.code?-1:1);loaded=true;
   const c=list.map(p=>p.code),d=[...new Set(c.filter((x,i)=>c.indexOf(x)!==i))];say(bad?'มี '+bad+' รายที่ถอดรหัสไม่ได้':d.length?'รหัสซ้ำกัน: '+d.join(', ')+' ตรวจกับทะเบียนก่อนใช้':'')}
 const allTasks=()=>list.flatMap(p=>AD.tasks(p,today(),lead)).sort((a,b)=>a.date<b.date?-1:1);
 
@@ -38,7 +40,7 @@ function home(){
   if(!list.length)return `<div class="empty"><h2>ยังไม่มีผู้ป่วยในระบบ</h2><p>เริ่มจากขึ้นทะเบียนรายแรก หรือสร้างเคสสมมติ 4 รายเพื่อลองใช้ก่อน ลบออกได้ในปุ่มเดียว</p><div class="row"><button class="p" data-v="new">ขึ้นทะเบียนใหม่</button><button data-a="demo">สร้างเคสสมมติ</button><button data-v="data">ตั้งค่าซิงก์และสำรองข้อมูล</button></div></div>`;
   const t=allTasks(),late=t.filter(x=>x.lv==='late'),due=t.filter(x=>x.lv==='due'),later=t.filter(x=>x.lv==='later'),act=list.filter(p=>p.start&&!p.stopped).length;
   const tr=x=>`<button class="task" data-open="${esc(x.id)}"><span class="tag ${x.lv}">${esc(x.kind)}</span><span><b>${esc(x.code)}</b> ${esc(x.t)}</span><span class="sm mut">${T(x.date)}${['รอผล','แก้ไข','ตัดสินใจ'].includes(x.kind)?'':x.date<today()?' เลย '+AD.days(x.date,today())+' วัน':' อีก '+AD.days(today(),x.date)+' วัน'}</span></button>`;
-  return `<div class="row sp"><h2>งานที่ต้องทำ</h2><div class="row"><label class="row sm">เตือนล่วงหน้า <select id="lead" style="width:auto">${opt([['14','14 วัน'],['30','30 วัน'],['45','45 วัน'],['60','60 วัน'],['90','90 วัน']],lead)}</select></label><button data-a="ics">ส่งเข้าปฏิทิน (.ics)</button><button class="p" data-a="sync">ซิงก์</button></div></div>
+  return `<div class="row sp"><h2>งานที่ต้องทำ</h2><div class="row"><label class="row sm">เตือนล่วงหน้า <select id="lead" style="width:auto">${opt([['14','14 วัน'],['30','30 วัน'],['45','45 วัน'],['60','60 วัน'],['90','90 วัน']],lead)}</select></label><button data-a="ics">ส่งเข้าปฏิทิน (.ics)</button><button class="p" data-a="sync">ซิงก์${unsent.size?` (รอส่ง ${unsent.size})`:''}</button></div></div>
   <div class="big"><div class="r"><b>${late.length}</b>ด่วนหรือเลยกำหนด</div><div class="a"><b>${due.length}</b>ถึงเวลาทำ</div><div><b>${act}</b>กำลังได้ยา</div><div><b>${list.length}</b>ผู้ป่วยทั้งหมด</div></div>
   <div class="two"><section>${late.concat(due).map(tr).join('')||'<p class="mut">ไม่มีงานค้าง</p>'}${later.length?`<h3 style="margin:22px 0 4px">ถัดไป</h3>${later.slice(0,12).map(tr).join('')}`:''}</section>
   <section><div class="row sp"><h3>ผู้ป่วย</h3><input id="q" type="search" placeholder="ค้นรหัส" aria-label="ค้นรหัสผู้ป่วย" style="width:170px"></div><div id="pl">${plist('')}</div>${list.some(p=>p.demo)?'<button class="l" data-a="undemo">ลบเคสสมมติทั้งหมด</button>':''}</section></div>`}
@@ -137,7 +139,7 @@ function openHR(o,cb){const d=$('#edlg'),P=clone(o||{ma:{},mi:{}}),cnt=()=>['ma'
   d.onchange=e=>{const h=e.target.dataset.h;if(h){const [g,k]=h.split('.');if(e.target.checked)P[g][k]=true;else delete P[g][k];$('#hrr').innerHTML=res()}};$('#hcan').onclick=()=>d.close();$('#huse').onclick=()=>{d.close();cb(cnt(),P)};d.showModal();d.scrollTop=0}
 
 /* ---------- กล่องบันทึกการตรวจและคำขอ ---------- */
-function dialog(html,o,save,del){const d=$('#dlg');d.innerHTML=html(o)+`<p id="derr" role="alert" style="color:var(--bad)"></p><div class="row" style="margin-top:16px"><button class="p" id="ds">บันทึก</button><button id="dc">ยกเลิก</button>${del?'<button class="x" id="dd">ลบรายการนี้</button>':''}</div>`;
+function dialog(html,o,save,del){const d=$('#dlg');d.innerHTML=html(o)+`<div class="bar"><p id="derr" role="alert"></p><div class="row"><button class="p" id="ds">บันทึก</button><button id="dc">ยกเลิก</button>${del?'<button class="x" id="dd">ลบรายการนี้</button>':''}</div></div>`;
   d.oninput=e=>{const k=e.target.dataset.k;if(k)put(o,k,e.target.value)};$('#dc').onclick=()=>d.close();$('#ds').onclick=async()=>{const er=await save(o);if(er)$('#derr').textContent=er;else{d.close();draw()}};if(del)$('#dd').onclick=async()=>{await del();d.close();draw()};d.showModal();return d}
 function visit(i){const p=clone(list.find(x=>x.id===pid)),o=i>=0?{...p.visits[i]}:{date:today(),dose:'',wt:p.wt},j=AD.DRUG[p.drug].jak,g=(k,l,t,x)=>Array.isArray(t)?sl(k,l,t,o[k]):inp(k,l,t,o[k],x);
   const d=dialog(()=>`<h2>บันทึกการตรวจ ${esc(p.code)}</h2><p><b>${esc(who(p))}</b> <span class="sm mut">ตรงกับเวชระเบียนที่เปิดอยู่หรือไม่</span></p><div class="g" style="margin-top:14px">${g('date','วันที่ตรวจ','date')}<div class="fl"><label for="i-easi">EASI (0-72)</label><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="i-easi" data-k="easi" type="number" step="any" min="0" max="72" value="${esc(o.easi)}"><button id="vc" style="padding:8px 10px;flex:none">คำนวณ</button></div></div>${g('dose','ขนาดยาที่ได้ ('+(j?'มก./วัน':'มก.')+')','number')}${j?'':g('every','ฉีดทุกกี่สัปดาห์','number')}${g('wt','น้ำหนัก (กก.)','number')}${j?g('anc','Neutrophil (/mm³)','number')+g('alc','Lymphocyte (/mm³)','number')+g('hb','Hemoglobin (g/dL)','number')+g('plt','Platelet (/mm³)','number'):g('worm','ติดพยาธิและรักษาไม่ตอบสนอง',YN)}${g('ana','แพ้ยา เช่น anaphylaxis',YN)}${g('sys','Systemic therapy ที่ใช้ร่วม (ไม่มีให้พิมพ์ No)','text')}${g('sae','Serious adverse reaction (ไม่มีให้พิมพ์ No)','text')}${g('note','หมายเหตุ','text')}</div>${extra(o,'',p.base)}`,o,

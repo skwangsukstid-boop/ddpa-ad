@@ -20,7 +20,7 @@
 6. คัดลอก Client ID ที่ลงท้ายด้วย `.apps.googleusercontent.com` ไม่ต้องใช้ client secret
 
 ## 3. ใส่ Client ID
-แก้ `config.js` ใส่ Client ID ระหว่างเครื่องหมาย ' ' แล้วเปลี่ยนเลขรุ่นใน `sw.js` จาก `ddpa-ad-8` เป็น `ddpa-ad-9` ค่า Client ID ไม่ใช่ความลับ
+แก้ `config.js` ใส่ Client ID ระหว่างเครื่องหมาย ' ' แล้วเปลี่ยนเลขรุ่นใน `sw.js` จาก `ddpa-ad-9` เป็น `ddpa-ad-10` ค่า Client ID ไม่ใช่ความลับ
 
 ## 4. เครื่องแรก
 1. iPad: เปิดที่อยู่ใน Safari > แชร์ > เพิ่มไปยังหน้าจอโฮม แล้ว**เปิดจากไอคอนเท่านั้น** ข้อมูลใน Safari กับในไอคอนแยกกัน
