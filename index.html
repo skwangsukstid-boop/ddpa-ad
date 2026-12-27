@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>DDPA ผื่นภูมิแพ้ผิวหนัง</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; connect-src 'self' https://www.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DDPA AD"><meta name="theme-color" content="#0b4a53">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
+<style>
+@font-face{font-family:Anuphan;font-weight:100 700;font-display:swap;src:url(fonts/anuphan-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:Anuphan;font-weight:100 700;font-display:swap;src:url(fonts/anuphan-thai-wght-normal.woff2) format('woff2');unicode-range:U+0E01-0E3A,U+0E3F-0E5B}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a1d);--ink:light-dark(#10272c,#e6f0f0);--mut:light-dark(#4d6469,#9db4b7);--deep:light-dark(#0b4a53,#0f3d45);--soft:light-dark(#e3f1ef,#14292d);--line:light-dark(#c3d6d6,#2c484d);--act:light-dark(#0b6470,#7fd0d2);--on:light-dark(#fff,#08191c);--bad:light-dark(#b3261e,#ff9d92);--badb:light-dark(#fde7e4,#43201d);--warn:light-dark(#7d4e00,#f5c469);--warnb:light-dark(#fdf0d3,#3b2e12);--good:light-dark(#17683a,#83d8a3);--goodb:light-dark(#e0f3e6,#17351f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Anuphan,"Noto Sans Thai",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.25}h3{font-size:18px;line-height:1.35}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--act);border-radius:8px;background:transparent;color:var(--act);font-weight:600;cursor:pointer}
+button.p{background:var(--act);color:var(--on)}button.x{border-color:var(--bad);color:var(--bad)}button.l{border:0;padding:8px;text-decoration:underline;text-underline-offset:3px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}.mut{color:var(--mut)}.sm{font-size:14px}.scroll{overflow-x:auto}[hidden]{display:none!important}
+.tag{display:inline-block;padding:2px 10px;border-radius:6px;font-size:14px;font-weight:600;background:var(--soft);white-space:nowrap}
+.ok{background:var(--goodb);color:var(--good)}.warn,.docs,.due{background:var(--warnb);color:var(--warn)}.fail,.late,.stop{background:var(--badb);color:var(--bad)}.go{background:var(--goodb);color:var(--good)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--deep);color:#fff;padding-block:18px 0}header h1{font-size:clamp(26px,4vw,34px);line-height:1.15;font-weight:700}header p{color:#cfe5e4}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:14px}nav button{flex:none;border:0;border-radius:8px 8px 0 0;color:#fff;background:transparent}nav button[aria-current=page]{background:var(--bg);color:var(--ink)}nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
+#note{background:var(--warnb);color:var(--warn);padding-block:10px}main{padding-block:26px 60px}
+</style>
+<header><div class="w"><h1>DDPA ผื่นภูมิแพ้ผิวหนัง</h1><p>ตรวจเกณฑ์ ขึ้นทะเบียน ติดตาม และต่ออายุยา ตามประกาศ ว 152 (3 มี.ค. 2568)</p>
+<nav id="nav" aria-label="เมนูหลัก"><button data-v="home">ผู้ป่วยและแจ้งเตือน</button><button data-v="new">ขึ้นทะเบียนใหม่</button><button data-v="easi">คำนวณ EASI</button><button data-v="criteria">เกณฑ์เบิกจ่าย</button><button data-v="data">ซิงก์และสำรอง</button><button id="lockb">ล็อก</button></nav></div></header>
+<div id="note" role="status" hidden><div class="w" id="notet"></div></div>
+<style>
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-block:1px solid var(--line);margin-block:18px}.big div{background:var(--bg);padding:12px 14px}.big b{display:block;font-size:34px;line-height:1.1}.big .r b{color:var(--bad)}.big .a b{color:var(--warn)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.task{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font-weight:400;padding:12px 4px;align-items:center}.task:hover{background:var(--soft)}.task .tag{text-align:center}
+.empty{background:var(--soft);border-radius:12px;padding:28px 22px;display:grid;gap:12px;justify-items:start}
+form.f{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:34px;align-items:start}
+fieldset{border:0;border-top:2px solid var(--deep);margin:0 0 26px;padding:12px 0 0}legend{font-size:20px;font-weight:700;padding:0 10px 0 0}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;align-items:end}.g label,.fl{display:grid;gap:4px;font-size:15px}.g .wide{grid-column:1/-1}
+.prior{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.ck{display:flex!important;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--act)}
+#side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--soft);border-radius:12px;padding:16px}
+.dg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-block:10px 14px}.dg button{padding:8px 6px;font-size:15px;display:grid;gap:4px;justify-items:center;background:var(--bg);color:var(--ink);border-color:var(--line)}.dg button[aria-pressed=true]{border:2px solid var(--act)}
+.it{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}.it .tag{font-size:13px;padding:2px 4px;text-align:center;justify-self:stretch;align-self:start}.it small{color:var(--mut);font-size:13px;display:block}
+.dose{background:var(--deep);color:#fff;border-radius:10px;padding:12px 14px;margin-bottom:12px}.dose b{font-size:18px;display:block}.dose small{font-size:14px;color:#d5e9e8;display:block}
+.dec{border-radius:12px;padding:18px;display:grid;gap:4px;margin-block:16px}.dec h2{font-size:26px}.dec.wait{background:var(--soft)}.dec.taper{background:var(--goodb);color:var(--good)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}th{font-weight:700}thead th{border-bottom:2px solid var(--deep)}
+svg{display:block;width:100%;height:220px}svg text{font-size:13px;fill:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);width:min(820px,calc(100vw - 20px));max-height:92vh;padding:20px;overflow:auto}dialog::backdrop{background:#04181bb0}
+pre{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;font:15px/1.6 inherit;font-family:inherit;margin:0}
+.crit h2{margin:30px 0 8px}.crit li{margin-bottom:6px}.crit a{color:var(--act)}
+.ep{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:14px;padding-block:12px;border-top:1px solid var(--line)}.ep button{padding:0;width:150px;border-color:var(--line);color:var(--ink);font-weight:400;overflow:hidden}.ep button.big{width:100%}.ep img,.ep em{display:block;width:100%;height:110px;object-fit:cover;background:var(--soft)}.ep .big img{height:auto;max-height:60vh;object-fit:contain}.ep button span{display:block;padding:4px}@media(max-width:600px){.ep{grid-template-columns:minmax(0,1fr)}}
+.tr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding-block:12px;border-top:1px solid var(--line)}.tr img{width:100%;height:170px;object-fit:contain;background:var(--soft);border-radius:8px}.tr>div,.tr label{display:grid;gap:4px;font-size:15px}.tr>div{gap:10px}@media(max-width:600px){.tr{grid-template-columns:104px minmax(0,1fr)}}
+.rpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:8px}.rpg .ph{border-radius:8px;cursor:pointer}.rpg .ph img{height:100px}.rpg input{width:20px;min-height:20px;height:20px;vertical-align:-4px;accent-color:var(--act)}.rpp{display:block;width:100%;border:1px solid var(--line);margin-bottom:12px}
+.xt{border:1px solid var(--line);border-radius:10px;padding:0 14px;margin-top:14px}.xt[open]{padding-bottom:12px}.xt summary{min-height:44px;padding-block:10px;font-weight:600;cursor:pointer}.xr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:end;padding-block:10px;border-top:1px solid var(--line)}.xr label{display:grid;gap:4px;font-size:15px}.xr>div{min-height:44px;display:grid;align-content:center;justify-items:start}.xr .l{padding:0;min-height:36px}
+.phs{margin:14px 0 8px;font-size:16px}.phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.ph{padding:0;border:1px solid var(--line);color:var(--ink);overflow:hidden;font-weight:400;font-size:14px}.ph img,.ph em{display:grid;place-items:center;width:100%;height:150px;object-fit:cover;background:var(--soft)}.ph span{display:block;padding:6px}
+.phe{display:grid;justify-items:center;background:var(--soft);border-radius:10px;margin-top:10px}#phc{max-width:100%;max-height:50vh;touch-action:none;cursor:crosshair}.phb{display:block;width:100%;max-height:66vh;object-fit:contain;background:var(--soft);border-radius:10px;margin-top:8px}.phv{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#gate{position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:8;padding:max(24px,6vh) 16px}#gate>div{max-width:480px;margin:auto;display:grid;gap:16px}#gate label,.set label{display:grid;gap:4px}#gate h1{font-size:28px;line-height:1.2}.set{display:grid;gap:12px;max-width:640px;border-top:2px solid var(--deep);padding-block:14px 26px}.set .row>input{flex:1 1 200px;width:auto}
+.cf{border-top:1px solid var(--line);padding-block:12px;display:grid;gap:6px;margin:0}.cf legend{font-size:16px}.cf label{display:flex;gap:10px;align-items:center;min-height:44px}.cf input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--act)}
+#toast{position:fixed;inset:auto 16px 16px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 16px;z-index:9}
+@media(max-width:900px){.two,form.f{grid-template-columns:minmax(0,1fr)}#side{position:static;max-height:none}}
+@media(max-width:600px){.big{grid-template-columns:1fr 1fr}table{font-size:14px}.task{grid-template-columns:76px minmax(0,1fr)}.task>span:last-child{grid-column:2}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0 3px 8.5em;display:flow-root}.stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--mut)}}
+</style>
+<main class="w" id="main"></main>
+<dialog id="dlg" aria-label="กรอกข้อมูล"></dialog><dialog id="edlg" aria-label="คำนวณ EASI"></dialog>
+<dialog id="sdlg" aria-label="ซิงก์ข้อมูล"></dialog><div id="gate"><div><p>กำลังเปิดแอป</p></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="engine.js"></script>
+<script src="config.js"></script>
+<script src="merge.js"></script>
+<script src="vault.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+<script src="photos.js"></script>
+<script src="device.js"></script>
+<script src="report.js"></script>
+</body></html>

@@ -1,0 +1,9 @@
+*.ddpabak
+*.csv
+*.pdf
+*.jpg
+*.jpeg
+*.heic
+*.ics
+*.zip
+node_modules/
