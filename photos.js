@@ -1,7 +1,8 @@
 /* รูปรอยโรค: ถ่ายหรือเลือกไฟล์ ปิดใบหน้า ครอบตัด ย่อ และวาดใหม่บน canvas จึงไม่มีพิกัดหรือข้อมูลกล้องติดไป */
 const PH = (() => {
-  const SITE = ['ใบหน้า', 'ศีรษะและคอ', 'ลำตัวด้านหน้า', 'ลำตัวด้านหลัง', 'แขนขวา', 'แขนซ้าย', 'มือ', 'ขาขวา', 'ขาซ้าย', 'เท้า', 'อื่น ๆ'], MAX = 2000;
+  const SITE = ['ใบหน้า', 'ศีรษะและคอ', 'ลำตัวด้านหน้า', 'ลำตัวด้านหลัง', 'แขนขวา', 'แขนซ้าย', 'แขนทั้งสองข้าง ด้านหน้า', 'แขนทั้งสองข้าง ด้านหลัง', 'มือ', 'ขาขวา', 'ขาซ้าย', 'ขาทั้งสองข้าง ด้านหน้า', 'ขาทั้งสองข้าง ด้านหลัง', 'เท้า', 'อื่น ๆ'], MAX = 2000;
   const urls = new Map(), siteOpt = SITE.map(s => [s, s]), NONE = 'ยังไม่ระบุตำแหน่ง', BATCH = 30;
+  const badDate = d => !d || d < '2000' ? 'กรอกวันที่ถ่าย' : d > today() ? 'วันที่ถ่ายอยู่ในอนาคต' : '';
   const live = p => (p.photos || []).filter(x => !x.gone).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.added < b.added ? 1 : -1);
   async function url(id) {
     if (urls.has(id)) return urls.get(id); const b = await VT.read('img', id, true); if (!b) return null;
@@ -32,27 +33,27 @@ const PH = (() => {
   async function pick(cam) {
     const first = await choose(cam); if (!first.length || !VT.unlocked) return;
     const D = $('#dlg'), owner = pid, I = []; let date = today(), work = false, open = true; D.oninput = null;
-    D.innerHTML = `<h2>เพิ่มรูปเป็นชุด</h2><p class="sm mut">เลือกตำแหน่งได้เลยหรือไว้ทีหลังก็ได้ รูปที่ระบุตำแหน่งแล้วจะแสดงคู่กับคะแนน EASI</p><div class="g" style="margin-block:12px">${inp('date', 'วันที่ถ่ายของรูปชุดนี้', 'date', date)}</div><p class="sm" id="phn" role="status"></p><div id="pht"></div>
+    D.innerHTML = `<h2>เพิ่มรูปเป็นชุด</h2><p class="sm mut">เลือกตำแหน่งได้เลยหรือไว้ทีหลังก็ได้ รูปที่ระบุตำแหน่งแล้วจะแสดงคู่กับคะแนน EASI วันที่ด้านล่างใช้กับทุกรูป ถ้ารูปไหนถ่ายคนละวัน แก้ที่รูปนั้น</p><div class="g" style="margin-block:12px">${inp('date', 'วันที่ถ่ายของรูปชุดนี้', 'date', date)}</div><p class="sm" id="phn" role="status"></p><div id="pht"></div>
     <div class="row" style="margin-top:12px"><button id="pha1">ถ่ายเพิ่ม</button><button id="pha2">เลือกไฟล์เพิ่ม</button></div><label class="ck" style="margin-top:10px"><input type="checkbox" id="phok">ตรวจทุกรูปแล้ว ไม่เห็นชื่อ HN หรือสิ่งที่ระบุตัวคนไข้โดยไม่จำเป็น</label><p id="derr" role="alert" style="color:var(--bad)"></p>
     <div class="row" style="margin-top:8px"><button class="p" id="phs">บันทึก</button><button id="phq">ยกเลิก</button></div>`;
     const er = t => { const e = $('#derr'); if (e) e.textContent = t; };
     const count = () => { const miss = AD.REG.filter(([r]) => !I.some(x => RG[x.site] === r)).map(x => x[1]), n = I.filter(x => !x.site).length; $('#phn').textContent = `${I.length} รูป${n ? ' ยังไม่ระบุตำแหน่ง ' + n : ''} ${miss.length ? 'บริเวณ EASI ที่ยังไม่มีรูปในชุดนี้: ' + miss.join(', ') : 'มีรูปครบ 4 บริเวณของ EASI'}`; $('#phs').textContent = 'บันทึก ' + I.length + ' รูป'; $('#phs').disabled = !I.length || work; };
-    const paintTray = () => { $('#pht').innerHTML = I.map((x, i) => `<div class="tr"><img src="${x.u}" alt="รูปที่ ${i + 1}"><div>${sl('s' + i, 'รูปที่ ' + (i + 1) + ' ตำแหน่ง', [['', NONE], ...siteOpt], x.site)}<label>หมายเหตุ<input id="i-n${i}" type="text" value="${esc(x.note)}"></label><div class="row"><button data-e="${i}">ปิดทับหรือครอบตัด</button><button class="x" data-r="${i}">เอาออก</button></div></div></div>`).join(''); count(); };
+    const paintTray = () => { $('#pht').innerHTML = I.map((x, i) => `<div class="tr"><img src="${x.u}" alt="รูปที่ ${i + 1}"><div>${sl('s' + i, 'รูปที่ ' + (i + 1) + ' ตำแหน่ง', [['', NONE], ...siteOpt], x.site)}${inp('d' + i, 'วันที่ถ่าย', 'date', x.date)}<label>หมายเหตุ<input id="i-n${i}" type="text" value="${esc(x.note)}"></label><div class="row"><button data-e="${i}">ปิดทับหรือครอบตัด</button><button class="x" data-r="${i}">เอาออก</button></div></div></div>`).join(''); count(); };
     const add = async F => {
       if (!F.length) return; work = true; er(''); count(); let bad = 0; const over = I.length + F.length > BATCH; F = F.slice(0, BATCH - I.length);
-      for (const f of F) { if (!open) return; $('#phn').textContent = `กำลังเตรียมรูปที่ ${I.length + 1}`; try { const j = await jpeg(await toCanvas(f)); if (!open) return; I.push({ ...j, u: URL.createObjectURL(j.b), site: '', note: '' }); } catch { bad++; } }
+      for (const f of F) { if (!open) return; $('#phn').textContent = `กำลังเตรียมรูปที่ ${I.length + 1}`; try { const j = await jpeg(await toCanvas(f)); if (!open) return; I.push({ ...j, u: URL.createObjectURL(j.b), site: '', note: '', date }); } catch { bad++; } }
       work = false; $('#phok').checked = false; paintTray(); er([bad && `เปิดไม่ได้ ${bad} รูป ใช้ไฟล์ JPEG หรือ PNG`, over && `เพิ่มได้ครั้งละไม่เกิน ${BATCH} รูป`].filter(Boolean).join(' '));
     };
-    D.oninput = e => { const t = e.target, m = /^i-([sn])(\d+)$/.exec(t.id); if (m) { I[+m[2]][m[1] === 's' ? 'site' : 'note'] = t.value; count(); } else if (t.dataset.k === 'date') date = t.value; };
+    D.oninput = e => { const t = e.target, m = /^i-([snd])(\d+)$/.exec(t.id); if (m) { const x = I[+m[2]]; x[{ s: 'site', n: 'note', d: 'date' }[m[1]]] = t.value; if (m[1] === 'd') x.own = true; count(); } else if (t.dataset.k === 'date') { date = t.value; I.forEach((x, i) => { if (!x.own) { x.date = date; $('#i-d' + i).value = date; } }); } };
     $('#pht').onclick = async e => { const a = e.target.dataset.e, r = e.target.dataset.r; if (work) return; if (r) { URL.revokeObjectURL(I[+r].u); I.splice(+r, 1); paintTray(); } else if (a) { const x = I[+a], n = await edit(x.b); if (n && open) { URL.revokeObjectURL(x.u); Object.assign(x, n, { u: URL.createObjectURL(n.b) }); paintTray(); } } };
     $('#pha1').onclick = async () => !work && add(await choose(true)); $('#pha2').onclick = async () => !work && add(await choose(false)); $('#phq').onclick = () => D.close();
     D.addEventListener('close', () => { open = false; I.forEach(x => URL.revokeObjectURL(x.u)); }, { once: true });
     $('#phs').onclick = async () => {
-      if (work) return; if (!date) return er('กรอกวันที่ถ่าย'); if (date > today()) return er('วันที่ถ่ายอยู่ในอนาคต'); if (!$('#phok').checked) return er('ตรวจรูปทุกใบ แล้วติ๊กยืนยันก่อนบันทึก');
+      if (work) return; const bd = I.findIndex(x => badDate(x.date)); if (bd >= 0) return er(`รูปที่ ${bd + 1} ${badDate(I[bd].date)}`); if (!$('#phok').checked) return er('ตรวจรูปทุกใบ แล้วติ๊กยืนยันก่อนบันทึก');
       work = true; $('#phs').disabled = true; const ids = [];
       try {
         const p = clone(list.find(x => x.id === owner)); p.photos ??= [];
-        for (const x of I) { const id = MG.nid(); ids.push(id); await VT.save('img', id, await x.b.arrayBuffer()); p.photos.push({ _id: id, date, site: x.site, note: x.note, w: x.w, h: x.h, size: x.b.size, added: new Date().toISOString() }); }
+        for (const x of I) { const id = MG.nid(); ids.push(id); await VT.save('img', id, await x.b.arrayBuffer()); p.photos.push({ _id: id, date: x.date, site: x.site, note: x.note, w: x.w, h: x.h, size: x.b.size, added: new Date().toISOString() }); }
         if (!await upd(p)) throw VT.own('ยังไม่ได้บันทึก ตรวจหมายเหตุว่าไม่มีชื่อหรือ HN'); D.close(); draw(); toast(`บันทึกแล้ว ${ids.length} รูป`);
       } catch (e) { for (const id of ids) await VT.del('img', id).catch(() => { }); work = false; if (open) { count(); er(e?.own ? e.message : e?.name === 'QuotaExceededError' ? 'พื้นที่ในเครื่องเต็ม' : 'บันทึกรูปไม่สำเร็จ'); } }
     };
@@ -77,11 +78,18 @@ const PH = (() => {
     draw2(); D.showModal(); return new Promise(ok => D.addEventListener('close', () => ok(out), { once: true }));
   }
   async function show(id) {
-    const p = list.find(x => x.id === pid), x = p.photos.find(q => q._id === id), u = await url(id).catch(() => null), D = $('#dlg'); if (!u) return toast('ยังไม่ได้รับรูปนี้ กดซิงก์'); D.oninput = null; let sure = false;
-    D.innerHTML = `<h2>${esc(p.code)} ${esc(x.site || NONE)}</h2><p class="mut">${T(x.date)}${x.note ? ' ' + esc(x.note) : ''}</p><img class="phb" src="${u}" alt="${esc(x.site)}"><div class="g" style="margin-top:12px">${sl('site', 'ตำแหน่ง', [['', NONE], ...siteOpt], x.site)}</div><div class="row" style="margin-top:14px"><button class="p" id="phq">ปิด</button><button id="phd">ส่งออกเป็น JPEG</button><button class="x" id="phk">ลบรูปนี้</button></div><p class="sm mut" style="margin-top:8px">ไฟล์ที่ส่งออกไม่ได้เข้ารหัส ลบออกจากเครื่องหลังแนบเสร็จ</p>`;
-    $('#phq').onclick = () => D.close(); $('#phd').onclick = async () => { D.close(); save(`${p.code}-${x.date}.jpg`, new Blob([await VT.read('img', id, true)], { type: 'image/jpeg' })); };
-    D.oninput = async e => { if (e.target.dataset.k !== 'site') return; const n = clone(list.find(q => q.id === p.id)); n.photos.find(q => q._id === id).site = e.target.value; if (await upd(n)) { draw(); D.querySelector('h2').textContent = p.code + ' ' + (e.target.value || NONE); toast('เปลี่ยนตำแหน่งแล้ว'); } };
-    $('#phk').onclick = async e => { if (!sure) { sure = true; e.target.textContent = 'กดอีกครั้งเพื่อลบถาวร'; return; } const n = clone(list.find(q => q.id === p.id)); n.photos.find(q => q._id === id).gone = true; if (await upd(n)) { await VT.del('img', id); D.close(); draw(); toast('ลบรูปแล้ว'); } };
+    const p = list.find(x => x.id === pid), x = p.photos.find(q => q._id === id), u = await url(id).catch(() => null), D = $('#dlg'); if (!u) return toast('ยังไม่ได้รับรูปนี้ กดซิงก์'); D.oninput = null; let sure = false, chain = Promise.resolve();
+    D.innerHTML = `<h2>${esc(p.code)} ${esc(x.site || NONE)}</h2><p class="mut"><span id="phdt">${T(x.date)}</span>${x.note ? ' ' + esc(x.note) : ''}</p><img class="phb" src="${u}" alt="${esc(x.site)}"><div class="g" style="margin-top:12px">${sl('site', 'ตำแหน่ง', [['', NONE], ...siteOpt], x.site)}${inp('pdate', 'วันที่ถ่าย', 'date', x.date)}</div><p id="derr" role="alert" style="color:var(--bad)"></p><div class="row" style="margin-top:14px"><button class="p" id="phq">ปิด</button><button id="phd">ส่งออกเป็น JPEG</button><button class="x" id="phk">ลบรูปนี้</button></div><p class="sm mut" style="margin-top:8px">ไฟล์ที่ส่งออกไม่ได้เข้ารหัส ลบออกจากเครื่องหลังแนบเสร็จ</p>`;
+    $('#phq').onclick = () => D.close(); $('#phd').onclick = async () => { D.close(); save(`${p.code}-${list.find(q => q.id === p.id).photos.find(q => q._id === id).date}.jpg`, new Blob([await VT.read('img', id, true)], { type: 'image/jpeg' })); };
+    /* บันทึกทีละครั้งตามลำดับ ตัวเลือกวันที่บน iPad ส่งค่าถี่ระหว่างเลื่อน */
+    D.oninput = e => {
+      const k = { site: 'site', pdate: 'date' }[e.target.dataset.k], v = e.target.value; if (!k) return; const bad = k === 'date' ? badDate(v) : ''; $('#derr').textContent = bad && bad + ' ยังใช้วันเดิม'; if (bad) return;
+      chain = chain.then(async () => {
+        const n = clone(list.find(q => q.id === p.id)), y = n?.photos.find(q => q._id === id); if (!y || y.gone || y[k] === v) return; y[k] = v; if (!await upd(n)) return; if (pid === p.id && view === 'patient') draw(); toast(k === 'date' ? 'เปลี่ยนวันที่ถ่ายแล้ว' : 'เปลี่ยนตำแหน่งแล้ว');
+        if (D.contains(h)) { h.textContent = p.code + ' ' + (y.site || NONE); $('#phdt').textContent = T(y.date); }
+      }).catch(() => toast('บันทึกไม่สำเร็จ'));
+    }; const h = D.querySelector('h2');
+    $('#phk').onclick = async e => { await chain; if (!sure) { sure = true; e.target.textContent = 'กดอีกครั้งเพื่อลบถาวร'; return; } const n = clone(list.find(q => q.id === p.id)); n.photos.find(q => q._id === id).gone = true; if (await upd(n)) { await VT.del('img', id); D.close(); draw(); toast('ลบรูปแล้ว'); } };
     D.showModal();
   }
   function compare() {
