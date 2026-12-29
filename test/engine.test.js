@@ -42,6 +42,10 @@ as.match(go('abro', '2026-02-01', [{ date: '2026-06-01', easi: 5, dose: 200 }, {
 as.match(go('abro', '2026-02-01', [{ date: '2026-06-01', easi: 5, dose: 100 }, { date: '2026-09-01', easi: 4, dose: 100 }]).head, /หยุดยา/);
 as.match(go('dupi', '2026-02-01', [{ date: '2026-06-01', easi: 5, every: 4 }, { date: '2026-09-01', easi: 4, every: 4 }]).head, /ระยะห่าง/);
 as.equal(go('bari', '2026-08-01', [{ date: '2026-11-22', easi: 2, plt: 49000 }]).lv, 'stop');
+// ตรวจเกณฑ์ ณ วันที่ยื่น
+as.equal(A.refOf({}, T), T); as.equal(A.refOf({ filed: '2026-03-10' }, T), '2026-03-10'); as.equal(A.refOf({ filed: '2999-01-01' }, T), T); as.equal(A.refOf({ filed: '0202-01-01' }, T), T);
+as.equal(A.refOf({ filed: '2026-03-10', cycles: [{ type: 'IN', sent: '2026-03-12', res: 'wait' }, { type: 'RE', sent: '2026-09-01', res: 'ok' }] }, T), '2026-03-12'); as.equal(A.refOf({ filed: '2026-03-10', cycles: [{ type: 'IN', sent: '2026-03-12', res: 'no' }] }, T), T);
+{ const o = mk({ base: { date: '2026-03-01', easi: 25 }, filed: '2026-03-10' }), has = ref => A.evaluate(o, 'abro', ref).items.some(x => /เก่าเกิน 1 เดือน/.test(x.t)); as.deepEqual([has(T), has(A.refOf(o, T))], [true, false]); as.deepEqual(A.tasks({ ...o, start: '', cycles: [] }, T, 30).map(x => x.kind), ['ข้อมูล']); }
 // งานเตือน
 const tk = A.tasks(mk({ drug: 'abro', start: '2026-08-01', cycles: [{ sent: '2026-07-20', res: 'ok', from: '2026-08-01', to: '2027-01-20' }] }), T, 30);
 as.deepEqual(tk.map(t => t.kind + t.lv), ['EASIlate', 'ต่ออายุdue', 'ทบทวนlater']);

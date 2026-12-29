@@ -108,6 +108,11 @@
     out.text = (lo === hi ? lo : lo + '-' + hi) + ' มก./วัน รับประทาน'; return out;
   }
 
+  /* วันที่ใช้ตรวจเกณฑ์ขึ้นทะเบียน: วันส่งคำขอ IN ล่าสุด หรือวันยื่นที่กรอกในทะเบียน ถ้ายังไม่ยื่น หรือไม่อนุมัติและต้องยื่นใหม่ ใช้วันนี้ */
+  const refOf = (p, today) => {
+    const c = (p.cycles || []).filter(x => x.type !== 'RE' && x.sent).sort((a, b) => a.sent < b.sent ? -1 : 1).pop(), d = c ? (c.res === 'no' ? '' : c.sent) : p.filed;
+    return d && d >= '2015' && d <= today ? d : today;
+  };
   /* ---------- ตรวจเกณฑ์อนุมัติ ---------- */
   function evaluate(p, drug, ref) {
     const X = DRUG[drug], it = [], m = ageM(p.birth, ref), S = p.safety || {}, L = p.labs || {}, B = p.base || {}, C = p.comorb || {}, dc = p.docs || {};
@@ -239,7 +244,8 @@
     const T = [], add = (kind, date, t, from) => T.push({ kind, date, t, id: p.id, code: p.code, lv: date < today ? 'late' : (from || addDays(date, -lead)) <= today ? 'due' : 'later' });
     if (p.stopped) return T;
     const c = lastCycle(p), ok = (p.cycles || []).filter(x => x.res === 'ok' && x.to).sort((a, b) => a.to < b.to ? -1 : 1).pop();
-    if (!c && !p.start && p.base && p.base.date) add('ยื่น', addMonths(p.base.date, 1), 'ยื่นขึ้นทะเบียนก่อน EASI หมดอายุ 1 เดือน', p.base.date);
+    if (!c && p.filed) add('ข้อมูล', today, 'ยื่น DDPA แล้ว บันทึกคำขอในหน้าผู้ป่วย', today);
+    else if (!c && !p.start && p.base && p.base.date) add('ยื่น', addMonths(p.base.date, 1), 'ยื่นขึ้นทะเบียนก่อน EASI หมดอายุ 1 เดือน', p.base.date);
     if (c && c.res === 'wait' && c.sent) add('รอผล', c.sent, 'ติดตามผลคำขอที่ส่งแล้ว ' + days(c.sent, today) + ' วัน', c.sent), T[T.length - 1].lv = 'due';
     if (c && c.res === 'no') add('แก้ไข', c.sent || today, 'คำขอไม่อนุมัติ แก้ไขแล้วส่งใหม่' + (c.note ? ': ' + c.note : '')), T[T.length - 1].lv = 'late';
     if (c && c.res === 'ok' && !p.start) add('เริ่มยา', c.from || today, 'อนุมัติแล้ว บันทึกวันเริ่มยา', c.from || today), T[T.length - 1].lv = 'due';
@@ -262,6 +268,6 @@
     const f = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), d = s => s.replace(/-/g, '');
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DDPA AD//TH', 'CALSCALE:GREGORIAN'].concat(...list.map((t, i) => ['BEGIN:VEVENT', 'UID:' + t.id + '-' + i + '-' + d(t.date) + '@ddpa-ad', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d(t.date), 'DTEND;VALUE=DATE:' + d(addDays(t.date, 1)), 'SUMMARY:' + f('[' + t.kind + '] ' + t.code + ' ' + t.t)].concat(...(t.kind === 'ต่ออายุ' ? [30, 14, 3] : [7, 1]).map(n => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + f(t.t), 'TRIGGER:-P' + n + 'D', 'END:VALARM']), ['END:VEVENT'])), ['END:VCALENDAR']).join('\r\n');
   }
-  const api = { DRUG, METHOD, WHY, SPEC, REG, D, iso, addDays, addMonths, days, num, ageM, ageText, weights, easi, band, drop, priorRule, checkPrior, dose, evaluate, decide, tasks, lastCycle, thai, ics };
+  const api = { DRUG, METHOD, WHY, SPEC, REG, D, iso, addDays, addMonths, days, num, ageM, ageText, weights, easi, band, drop, priorRule, checkPrior, dose, refOf, evaluate, decide, tasks, lastCycle, thai, ics };
   if (typeof module !== 'undefined') module.exports = api; else root.AD = api;
 })(typeof self !== 'undefined' ? self : this);
